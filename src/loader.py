@@ -1,6 +1,7 @@
 import pandas as pd
 from pathlib import Path
 import chardet
+import numpy as np
 
 encoding =""
 path = Path("C:/Users/manan/OneDrive/Desktop/Diabetes_data_prep/data/Diabetes Missing Data.csv")
@@ -57,8 +58,35 @@ def statistical_summary(df : pd.DataFrame) -> None :
     print(df.describe().round(2).T)
 
 
+def check_data_quality(df: pd.DataFrame) -> None:
+    """Check for data quality issues"""
+    print("\n" + "="*50)
+    print("DATA QUALITY CHECKS")
+    print("="*50)
+    
+    # Check for duplicates
+    duplicates = df.duplicated().sum()
+    print(f"Duplicate rows: {duplicates}")
+    
+    # Check for suspicious zeros (medical impossibilities)
+    numeric_cols = df.select_dtypes(include=[np.number]).columns
+    print("\n--- Zero Values (potentially suspicious) ---")
+    for col in numeric_cols:
+        zero_count = (df[col] == 0).sum()
+        if zero_count > 0:
+            print(f"{col}: {zero_count} zeros ({zero_count/len(df)*100:.1f}%)")
+    
+    # Check for negative values in columns that shouldn't have them
+    print("\n--- Negative Values (potentially invalid) ---")
+    for col in numeric_cols:
+        negative_count = (df[col] < 0).sum()
+        if negative_count > 0:
+            print(f"{col}: {negative_count} negative values")
+
+
 encoding = detect_encoding(path)
 df = create_dataframe(path,encoding)
 basic_info(df)
 missing_data_analysis(df)
 statistical_summary(df)
+check_data_quality(df)
